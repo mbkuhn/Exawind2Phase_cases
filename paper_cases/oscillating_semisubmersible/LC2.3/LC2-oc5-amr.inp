@@ -21,7 +21,7 @@ incflo.diffusion_type = 0
 transport.model = TwoPhaseTransport
 turbulence.model = Laminar
 
-transport.viscosity_fluid1=1e-3
+transport.viscosity_fluid1=8.89e-4   # MARIN basin water at model scale (Wang et al. 2022, OC6 Ia)
 transport.viscosity_fluid2=1.8e-5
 
 incflo.physics = MultiPhase OceanWaves 
@@ -36,7 +36,7 @@ OceanWaves.Wave1.relax_zone_gen_length=2.0
 OceanWaves.Wave1.numerical_beach_length=2.0
 OceanWaves.Wave1.zero_sea_level=0.0
 OceanWaves.Wave1.initialize_wave_field=true
-MultiPhase.density_fluid1=1025.
+MultiPhase.density_fluid1=998.6   # MARIN basin water at model scale (Wang et al. 2022, OC6 Ia)
 MultiPhase.density_fluid2=1.225
 ICNS.source_terms = GravityForcing
 
@@ -56,6 +56,10 @@ mac_proj.bottom_solver = hypre
 
 mac_proj.mg_rtol = 1e-4
 mac_proj.mg_atol = 1e-6
+# The stored LC2.3 result used the default 2 smoothing sweeps. LC2.1 needed 4 (see ../LC2.1);
+# uncomment for new runs: 3-8 MAC cycles per step instead of 40-70.
+# mac_proj.num_pre_smooth = 4
+# mac_proj.num_post_smooth = 4
 
 hypre.hypre_solver = GMRES
 hypre.hypre_preconditioner = BoomerAMG
@@ -72,6 +76,9 @@ hypre.bamg_cycle_type = 1
 
 amr.n_cell              = 120 32 80
 amr.max_level = 2
+# Free-surface resolution is uniform (level 2). A finer level-3 disk around the floater put a refinement
+# edge across the free surface and the overset fringe and diverged; Kynema-SGF needs uniform resolution
+# over the whole free surface.
 
 geometry.prob_lo        =   -7.5 -2.0 -3.6   # Lo corner coordinates
 geometry.prob_hi        =    7.5  2.0  2.4   # Hi corner coordinates

@@ -1,12 +1,12 @@
 time.stop_time               =   200000     # Max (simulated) time to evolve
 time.max_step                =   -10    # Max number of time steps
 
-time.initial_dt       =   0.005        # Use this constant dt if > 0
+time.initial_dt       =   0.001        # small first step: 0.005 gave UGF Courant 34 at the impulsive start and diverged at step 3
 time.max_dt           =   0.01
 time.min_dt           =   1e-8
 time.fixed_dt         =   -0.003
 time.cfl              =   0.95         # CFL factor
-time.plot_interval            =  20       # Steps between plot files
+time.plot_interval            =  100      # Steps between plot files
 time.checkpoint_interval      = 500
 time.use_force_cfl    = false
 incflo.do_initial_proj = 0
@@ -21,7 +21,7 @@ incflo.diffusion_type = 0
 transport.model = TwoPhaseTransport
 turbulence.model = Laminar
 
-transport.viscosity_fluid1=1e-3
+transport.viscosity_fluid1=8.89e-4   # MARIN basin water at model scale (Wang et al. 2022, OC6 Ia)
 transport.viscosity_fluid2=1.8e-5
 
 incflo.physics = MultiPhase OceanWaves 
@@ -36,7 +36,7 @@ OceanWaves.Wave1.relax_zone_gen_length=2.0
 OceanWaves.Wave1.numerical_beach_length=2.0
 OceanWaves.Wave1.zero_sea_level=0.0
 OceanWaves.Wave1.initialize_wave_field=true
-MultiPhase.density_fluid1=1025.
+MultiPhase.density_fluid1=998.6   # MARIN basin water at model scale (Wang et al. 2022, OC6 Ia)
 MultiPhase.density_fluid2=1.225
 ICNS.source_terms = GravityForcing
 
@@ -56,6 +56,10 @@ mac_proj.bottom_solver = hypre
 
 mac_proj.mg_rtol = 1e-4
 mac_proj.mg_atol = 1e-6
+# 4 smoothing sweeps (default 2): with 2 the MAC multigrid diverged at t = 49.6 s; with 4 it converges in
+# 3-8 cycles instead of 40-70. The stored result used 2 sweeps up to t = 47.13 s and 4 from there on.
+mac_proj.num_pre_smooth = 4
+mac_proj.num_post_smooth = 4
 
 hypre.hypre_solver = GMRES
 hypre.hypre_preconditioner = BoomerAMG
@@ -72,6 +76,9 @@ hypre.bamg_cycle_type = 1
 
 amr.n_cell              = 120 32 80
 amr.max_level = 2
+# Free-surface resolution is uniform (level 2). A finer level-3 disk around the floater put a refinement
+# edge across the free surface and the overset fringe and diverged; Kynema-SGF needs uniform resolution
+# over the whole free surface.
 
 geometry.prob_lo        =   -7.5 -2.0 -3.6   # Lo corner coordinates
 geometry.prob_hi        =    7.5  2.0  2.4   # Hi corner coordinates

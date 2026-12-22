@@ -1,19 +1,19 @@
 
-exawind:
-  nalu_wind_inp:
+kynema_driver:
+  kynema_ugf_inp:
     - LC2-oc5-nalu.yaml
-  amr_wind_inp: LC2-oc5-amr.inp
-  max_time: 296.985
+  kynema_sgf_inp: LC2-oc5-amr.inp
+  max_time: 89.17   # 6 periods of 14.84924 s; fit periods 2-6 (window 1T-6T)
   additional_picard_iterations: 2
 
-  nalu_vars:
+  ugf_vars:
     - volume_of_fluid
     - velocity
     - density
     - pressure
-  amr_cell_vars:
+  sgf_cell_vars:
     - vof
     - velocity
     - density
-  amr_node_vars:
+  sgf_node_vars:
     - p

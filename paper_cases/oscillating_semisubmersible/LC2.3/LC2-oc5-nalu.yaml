@@ -13,6 +13,22 @@ linear_solvers:
     max_iterations: 200
     kspace: 5
 
+  # Momentum: smoother-only BoomerAMG (one level, 2 sweeps), as in blade-resolved Kynema-UGF cases.
+  # Full AMG on solve_scalar returned NaN in step 1 on the thin prism layers of oc5_nearbody.exo.
+  - name: solve_mom
+    type: hypre
+    method: hypre_gmres
+    preconditioner: boomerAMG
+    tolerance: 1e-5
+    max_iterations: 1000
+    kspace: 75
+    segregated_solver: yes
+    bamg_max_levels: 1
+    bamg_relax_type: 18
+    bamg_num_sweeps: 2
+    bamg_cycle_type: 1
+    bamg_relax_order: 0
+
   - name: solve_cont
     type: hypre
     method: hypre_gmres
@@ -21,12 +37,27 @@ linear_solvers:
     absolute_tolerance: 1e-6
     max_iterations: 200
     kspace: 75
+    # Kynema-UGF reg_tests hypre_blade_resolved hypre_elliptic, with its CPU choices (HMIS, agg_interp 4)
+    bamg_max_levels: 7
+    bamg_coarsen_type: 10
+    bamg_interp_type: 6
     bamg_relax_type: 18
+    bamg_num_up_sweeps: 1
+    bamg_num_down_sweeps: 2
+    bamg_num_coarse_sweeps: 1
+    bamg_cycle_type: 1
+    bamg_relax_order: 0
+    bamg_trunc_factor: 0.1
+    bamg_agg_num_levels: 2
+    bamg_agg_interp_type: 4
+    bamg_agg_pmax_elmts: 3
+    bamg_pmax_elmts: 3
+    bamg_strong_threshold: 0.25
 
 realms:
 
   - name: realm_1
-    mesh: ../HOS_NWT_oc5_pointwise_mesh/oc5-pointwise-delaunay.exo
+    mesh: ../HOS_NWT_oc5_pointwise_mesh/oc5_nearbody_v8.exo   # fine near-body mesh with prism layers (10.1 M nodes); not stored in this repository
     use_edges: yes
     automatic_decomposition_type: rcb
     check_for_missing_bcs: yes
@@ -42,7 +73,7 @@ realms:
 
       solver_system_specification:
         volume_of_fluid: solve_scalar
-        velocity: solve_scalar
+        velocity: solve_mom
         pressure: solve_cont
 
       systems:
@@ -58,7 +89,7 @@ realms:
     initial_conditions:
 
       - user_function: ic_1
-        target_name: [oset-PYRAMID,oset-TETRA]
+        target_name: [oset-WEDGE,oset-PYRAMID,oset-TETRA]
         user_function_name:
           volume_of_fluid: sloshing_tank
           pressure: sloshing_tank
@@ -67,21 +98,21 @@ realms:
           pressure: [0.0, 0.0, 0.25, 0.01, 2.4]
 
       - constant: ic_1
-        target_name: [oset-PYRAMID,oset-TETRA]
+        target_name: [oset-WEDGE,oset-PYRAMID,oset-TETRA]
         value:
           velocity: [0.0, 0.0, 0.0]
 
     material_properties:
-      target_name: [oset-PYRAMID,oset-TETRA]
+      target_name: [oset-WEDGE,oset-PYRAMID,oset-TETRA]
       specifications:
         - name: density
           type: volume_of_fluid
-          primary_value: 1025.0
+          primary_value: 998.6   # model-scale basin water (Wang et al. 2022, OC6 Ia)
           secondary_value: 1.225
 
         - name: viscosity
           type: volume_of_fluid
-          primary_value: 1.0e-3
+          primary_value: 8.89e-4   # model-scale basin water (Wang et al. 2022, OC6 Ia)
           secondary_value: 1.8e-5
 
     boundary_conditions:
@@ -96,13 +127,13 @@ realms:
       overset_user_data:
         mesh_group:
           - overset_name: oset_n
-            mesh_parts: [oset-PYRAMID,oset-TETRA]
+            mesh_parts: [oset-WEDGE,oset-PYRAMID,oset-TETRA]
             wall_parts: [oc5_wall]
             ovset_parts: [oset_surf]
 
     mesh_motion:
       - name: interior
-        mesh_parts: [oset-PYRAMID,oset-TETRA]
+        mesh_parts: [oset-WEDGE,oset-PYRAMID,oset-TETRA]
         motion:
          - type: oscillation
            period: 4.410932
@@ -119,10 +150,11 @@ realms:
             volume_of_fluid: 0.0
 
         - upw_factor:
-            velocity: 0.0
+            velocity: 1.0   # reference run: 0.0, i.e. first-order upwind wherever the Peclet factor -> 1
     
         - limiter:
             volume_of_fluid: yes
+            velocity: yes
 
         - consistent_mass_matrix_png:
             pressure: no
