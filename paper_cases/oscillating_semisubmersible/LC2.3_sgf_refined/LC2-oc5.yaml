@@ -1,0 +1,19 @@
+
+kynema_driver:
+  kynema_ugf_inp:
+    - LC2-oc5-nalu.yaml
+  kynema_sgf_inp: LC2-oc5-amr.inp
+  max_time: 52.931   # 12 periods of 4.410932 s: 2 for start-up transient + 10 analysed (diagnostic run)
+  additional_picard_iterations: 2
+
+  ugf_vars:
+    - volume_of_fluid
+    - velocity
+    - density
+    - pressure
+  sgf_cell_vars:
+    - vof
+    - velocity
+    - density
+  sgf_node_vars:
+    - p

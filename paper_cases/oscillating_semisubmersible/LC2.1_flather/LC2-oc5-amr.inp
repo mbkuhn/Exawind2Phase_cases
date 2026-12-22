@@ -1,0 +1,116 @@
+time.stop_time               =   200000     # Max (simulated) time to evolve
+time.max_step                =   -10    # Max number of time steps
+
+time.initial_dt       =   0.005        # Use this constant dt if > 0
+time.max_dt           =   0.01
+time.min_dt           =   1e-8
+time.fixed_dt         =   -0.003
+time.cfl              =   0.95         # CFL factor
+time.plot_interval            =  20       # Steps between plot files
+time.checkpoint_interval      = 500
+time.use_force_cfl    = false
+incflo.do_initial_proj = 0
+incflo.initial_iterations = 0
+
+io.outputs = density vof velocity p gp reference_pressure levelset
+io.int_outputs = iblank_cell iblank_node mask_node mask_cell
+
+incflo.use_godunov = 1
+incflo.godunov_type="weno_z"
+incflo.diffusion_type = 0
+transport.model = TwoPhaseTransport
+turbulence.model = Laminar
+
+transport.viscosity_fluid1=8.89e-4   # MARIN basin water at model scale (Wang et al. 2022, OC6 Ia)
+transport.viscosity_fluid2=1.8e-5
+
+# Open-boundary variant: no OceanWaves relaxation zones. Calm water initialized with a
+# zero-amplitude sloshing tank; x boundaries use the initial state stored as a static
+# boundary plane, with a Flather radiation condition to let long waves leave the domain.
+# Depth (3.6 m) comes from model basin dimensions via prob_lo.
+incflo.physics = MultiPhase SloshingTank
+SloshingTank.amplitude = 0.0
+SloshingTank.water_level = 0.0
+# Required by ICNS.use_perturb_pressure (OceanWaves set this internally; SloshingTank does not)
+MultiPhase.water_level = 0.0
+
+incflo.field_boundaries = BoundaryPlane Flather
+BoundaryPlane.io_mode = 1
+BoundaryPlane.output_and_use_initial_plane = true
+BoundaryPlane.is_static = true
+BoundaryPlane.planes = xlo xhi
+BoundaryPlane.file = bndry_plane
+BoundaryPlane.var_names = velocity vof density
+BoundaryPlane.output_format = native
+
+MultiPhase.density_fluid1=998.6   # MARIN basin water at model scale (Wang et al. 2022, OC6 Ia)
+MultiPhase.density_fluid2=1.225
+ICNS.source_terms = GravityForcing
+
+ICNS.use_perturb_pressure = true
+ICNS.reconstruct_true_pressure = true
+VOF.replace_masked = true
+
+Overset.reinit_iterations = 0
+Overset.verbose = 2
+
+nodal_proj.max_coarsening_level = 0
+nodal_proj.bottom_atol = -1
+nodal_proj.bottom_solver = hypre
+mac_proj.max_coarsening_level = 1
+mac_proj.bottom_atol = -1
+mac_proj.bottom_solver = hypre
+
+mac_proj.mg_rtol = 1e-4
+mac_proj.mg_atol = 1e-6
+
+hypre.hypre_solver = GMRES
+hypre.hypre_preconditioner = BoomerAMG
+hypre.verbose = 0
+hypre.bamg_verbose = 0
+hypre.num_krylov = 20
+hypre.bamg_max_levels = 4
+hypre.bamg_num_sweeps = 2
+hypre.bamg_relax_order = 0
+hypre.bamg_coarsen_type = 8
+hypre.bamg_interp_type = 6
+hypre.bamg_relax_type = 18
+hypre.bamg_cycle_type = 1
+
+amr.n_cell              = 120 32 80
+amr.max_level = 2
+
+geometry.prob_lo        =   -7.5 -2.0 -3.6   # Lo corner coordinates
+geometry.prob_hi        =    7.5  2.0  2.4   # Hi corner coordinates
+geometry.is_periodic    =    0   0    0   # Periodicity x y z (0/1)
+
+# target geometry at nalu-wind boundary is
+# dx = dy = 0.03 m, dz = 0.015
+
+tagging.labels = refine0
+tagging.refine0.type = GeometryRefinement
+tagging.refine0.shapes = c0 b0
+tagging.refine0.min_level  = 0
+tagging.refine0.max_level  = 1
+
+tagging.refine0.c0.type = cylinder
+tagging.refine0.c0.start = 0.0 0.0 -1.0
+tagging.refine0.c0.end = 0.0 0.0 1.0
+tagging.refine0.c0.outer_radius = 2.0
+
+tagging.refine0.b0.type = box                 
+tagging.refine0.b0.origin = -10.0 -2.0 -0.25
+tagging.refine0.b0.xaxis = 20.0 0.0 0.0
+tagging.refine0.b0.yaxis = 0.0 4.0 0.0
+tagging.refine0.b0.zaxis = 0.0 0.0 0.5
+
+xlo.type =   "mass_inflow"
+xlo.density = 1.225   # ghost-cell default before the boundary plane is applied (default 1.0 fails the gas-density check)
+xhi.type =   "mass_inflow"
+xhi.density = 1.225
+ylo.type =   "slip_wall"
+yhi.type =   "slip_wall"
+zlo.type =   "slip_wall"
+zhi.type =   "pressure_outflow"
+
+incflo.verbose          =   0          # incflo_level

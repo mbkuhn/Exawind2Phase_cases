@@ -1,0 +1,19 @@
+
+kynema_driver:
+  kynema_ugf_inp:
+    - LC2-oc5-nalu.yaml
+  kynema_sgf_inp: LC2-oc5-amr.inp
+  max_time: 13.30   # 3 periods of 4.410932 s; compare with the reference run over periods 2-3
+  additional_picard_iterations: 2
+
+  ugf_vars:
+    - volume_of_fluid
+    - velocity
+    - density
+    - pressure
+  sgf_cell_vars:
+    - vof
+    - velocity
+    - density
+  sgf_node_vars:
+    - p

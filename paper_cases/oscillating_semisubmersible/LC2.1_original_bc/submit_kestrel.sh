@@ -1,0 +1,49 @@
+#!/bin/bash
+#SBATCH --account=hfm
+#SBATCH --nodes=10
+#SBATCH --partition=hbwl
+#SBATCH --time=4-00:00:00
+#SBATCH --job-name=LC2.1og
+#SBATCH --output=%x.%j.out  # %j will be replaced with the job ID
+
+# OC6 Phase Ia LC2.1, original setup (wave_generation x ends + relaxation zones), reproducibility check
+# Kynema-Driver (Kynema-SGF background + Kynema-UGF near-body), 1:50 model scale.
+# Submit from a directory holding this script and the LC2-oc5* inputs.
+
+export SUBMIT_DIR=${SLURM_SUBMIT_DIR}
+export RUN_DIR=/scratch/mkuhn/prescribed_surge_oc5_LC2.1_original_bc
+# Kynema-UGF mesh is referenced as ../HOS_NWT_oc5_pointwise_mesh/oc5-pointwise-delaunay.exo,
+# so RUN_DIR must be a sibling of /scratch/mkuhn/HOS_NWT_oc5_pointwise_mesh
+
+export KYNEMA_MANAGER=/scratch/mkuhn/kynema-manager
+export ENV_DIR=${KYNEMA_MANAGER}/environments/env_kynema-driver
+
+export FI_MR_CACHE_MONITOR=memhooks
+export FI_CXI_RX_MATCH_MODE=software
+export MPICH_SMP_SINGLE_COPY_MODE=NONE
+export MPICH_OFI_NIC_POLICY=NUMA
+
+source ${KYNEMA_MANAGER}/start.sh && spack-start
+spack env activate -d ${ENV_DIR}
+spack load kynema-driver
+EXE=$(which kynema_driver)
+echo "EXE=$EXE"
+
+mkdir -p ${RUN_DIR} && cd ${RUN_DIR}
+pwd
+if [ -e LC2-oc5.log ]; then echo "LC2-oc5.log already exists in ${RUN_DIR}; refusing to overwrite"; exit 1; fi
+
+# Record exactly what was run
+{
+  echo "job: ${SLURM_JOB_ID}  date: $(date)"
+  echo "exe: ${EXE}"
+  echo "kynema-sgf source: $(git -C ${ENV_DIR}/kynema-sgf rev-parse HEAD)"
+  git -C ${ENV_DIR}/kynema-sgf status --short
+  spack find -l kynema-driver kynema-sgf kynema-ugf
+} > build_info.txt 2>&1
+
+cp ${SUBMIT_DIR}/LC2-oc5* ${SUBMIT_DIR}/submit_kestrel.sh .
+
+srun -N 10 -n 720 --ntasks-per-node=72 --distribution=block:block --cpu_bind=rank_ldom --kill-on-bad-exit=1 \
+  ${EXE} --sgf 126 --ugf 594 LC2-oc5.yaml > LC2-oc5.log 2>&1
+echo "srun exit status: $?"
